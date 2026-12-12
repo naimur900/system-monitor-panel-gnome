@@ -22,6 +22,7 @@ export const PANEL_METRICS = [
     {id: 'cpu', title: 'CPU Usage', visibilityKey: 'show-cpu'},
     {id: 'gpu', title: 'GPU Usage', visibilityKey: 'show-gpu'},
     {id: 'memory', title: 'Memory Usage', visibilityKey: 'show-memory'},
+    {id: 'swap', title: 'Swap Usage', visibilityKey: 'show-swap'},
     {id: 'disk', title: 'Disk Usage', visibilityKey: 'show-disk'},
     {id: 'temperature', title: 'Temperature', visibilityKey: 'show-temperature'},
     {id: 'network', title: 'Network Speed', visibilityKey: 'show-network'},

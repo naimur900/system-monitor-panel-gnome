@@ -174,6 +174,42 @@ function formatBytes(kB) {
 }
 
 /**
+ * Format an amount given in kB for a panel label: `6.7G`, `128G`, `512M`.
+ *
+ * Binary units like formatBytes, so the panel agrees with the memory card, but
+ * with a bare unit letter and no space to keep the slot narrow. The cut-overs
+ * are taken on the rounded value, so nothing renders as `100.0G` or `1024M`.
+ */
+function formatPanelAmount(kB) {
+    const gib = kB / 1048576;
+    if (gib >= 99.95)
+        return `${Math.round(gib)}G`;
+    if (kB / 1024 >= 1023.5)
+        return `${gib.toFixed(1)}G`;
+    return `${Math.round(kB / 1024)}M`;
+}
+
+/** The memory-display modes, and the widest label each normally shows. */
+const MEMORY_DISPLAY_TEMPLATES = {
+    percent: '100%',
+    used: '99.9G',
+    both: '100% 99.9G',
+};
+
+/**
+ * The panel label for a memory or swap reading under a memory-display mode.
+ * An unknown mode falls back to the percentage, the setting's default.
+ */
+function formatMemoryLabel(percent, usedKB, mode) {
+    const pct = `${Math.round(percent)}%`;
+    if (mode === 'used')
+        return formatPanelAmount(usedKB);
+    if (mode === 'both')
+        return `${pct} ${formatPanelAmount(usedKB)}`;
+    return pct;
+}
+
+/**
  * Format a network speed given in bytes/second to a human-readable string.
  * When useBits is true, render as a bit rate (kbps/Mbps/Gbps) instead.
  * Bit rates use decimal (1000-based) units by convention; byte rates binary.
@@ -2569,13 +2605,15 @@ class FooterItem extends PopupMenu.PopupBaseMenuItem {
 /**
  * The widest reading each panel slot normally shows. A slot never gets
  * narrower than its template, so a value gaining or losing a digit doesn't
- * shove every metric to its right along the bar. Temperature's unit is
- * swapped to match the setting in _applySettings().
+ * shove every metric to its right along the bar. Temperature's unit, and the
+ * memory and swap display mode, are swapped to match the settings in
+ * _applySettings().
  */
 const PANEL_WIDTH_TEMPLATES = {
     cpu: '100%',
     gpu: '100%',
-    memory: '100%',
+    memory: MEMORY_DISPLAY_TEMPLATES.percent,
+    swap: MEMORY_DISPLAY_TEMPLATES.percent,
     disk: '100%',
     temperature: '100°C',
     network: '↓999K ↑999K',
@@ -2603,6 +2641,10 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         // Keeps the panel from pinning a permanent "N/A" slot on such machines.
         this._gpuUnavailable = false;
 
+        // Set while /proc/meminfo reports no swap at all, so a switched-on
+        // swap slot doesn't sit at 0% on a machine that has none to fill.
+        this._swapUnavailable = false;
+
         // ── Build panel layout ──
         this._panelBox = new St.BoxLayout({
             style_class: 'smp-panel-box panel-status-indicators-box',
@@ -2626,6 +2668,7 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         this._cpuBox = this._panelBoxes.get('cpu');
         this._gpuBox = this._panelBoxes.get('gpu');
         this._memBox = this._panelBoxes.get('memory');
+        this._swapBox = this._panelBoxes.get('swap');
         this._diskBox = this._panelBoxes.get('disk');
         this._tempBox = this._panelBoxes.get('temperature');
         this._netBox = this._panelBoxes.get('network');
@@ -2785,6 +2828,7 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         const showCpu = this._settings.get_boolean('show-cpu');
         const showGpu = this._settings.get_boolean('show-gpu');
         const showMem = this._settings.get_boolean('show-memory');
+        const showSwap = this._settings.get_boolean('show-swap');
         const showDisk = this._settings.get_boolean('show-disk');
         const showTemp = this._settings.get_boolean('show-temperature');
         const showNet = this._settings.get_boolean('show-network');
@@ -2800,12 +2844,20 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         this._cpuBox.container.visible = showCpu;
         this._gpuBox.container.visible = showGpu && !this._gpuUnavailable;
         this._memBox.container.visible = showMem;
+        this._swapBox.container.visible = showSwap && !this._swapUnavailable;
         this._diskBox.container.visible = showDisk;
         this._tempBox.container.visible = showTemp;
         this._netBox.container.visible = showNet;
 
-        for (const box of [this._cpuBox, this._gpuBox, this._memBox, this._diskBox, this._tempBox, this._netBox])
+        for (const box of this._panelBoxes.values())
             box.icon.visible = showIcons;
+
+        // "Both" is roughly twice as wide as a bare percentage, so reserve
+        // the room for whichever mode is actually shown.
+        const memTemplate = MEMORY_DISPLAY_TEMPLATES[this._settings.get_string('memory-display')] ??
+            MEMORY_DISPLAY_TEMPLATES.percent;
+        this._memBox.sizer.text = memTemplate;
+        this._swapBox.sizer.text = memTemplate;
 
         // Fahrenheit readings run into three digits all the time, so reserve
         // the room in whichever unit is actually shown.
@@ -2900,20 +2952,28 @@ class SystemMonitorIndicator extends PanelMenu.Button {
     // Each metric refreshes independently and concurrently, with its own
     // error handling, so a slow or failing one never blocks the others.
     _refreshAll() {
+        // Memory and swap come from the same /proc/meminfo read, so one
+        // refresh serves both slots and the memory card. Swap is wanted
+        // whenever its switch is on, not only while its slot is drawn: a slot
+        // hidden for having no swap must keep checking to come back after a
+        // swapon.
+        const swapWanted = this._settings.get_boolean('show-swap') && this.mapped;
         const metrics = [
-            ['CPU', this._cpuBox, this._cpuCard, () => this._refreshCpu()],
-            ['GPU', this._gpuBox, this._gpuCard, () => this._refreshGpu()],
-            ['memory', this._memBox, this._memCard, () => this._refreshMemory()],
-            ['disk', this._diskBox, this._diskCard, () => this._refreshDisk()],
-            ['temperature', this._tempBox, this._tempCard, () => this._refreshTemperature()],
-            ['network', this._netBox, this._netCard, () => this._refreshNetwork()],
+            ['CPU', this._isVisible(this._cpuBox, this._cpuCard), () => this._refreshCpu()],
+            ['GPU', this._isVisible(this._gpuBox, this._gpuCard), () => this._refreshGpu()],
+            ['memory', this._isVisible(this._memBox, this._memCard) || swapWanted,
+                () => this._refreshMemory()],
+            ['disk', this._isVisible(this._diskBox, this._diskCard), () => this._refreshDisk()],
+            ['temperature', this._isVisible(this._tempBox, this._tempCard),
+                () => this._refreshTemperature()],
+            ['network', this._isVisible(this._netBox, this._netCard), () => this._refreshNetwork()],
         ];
 
         if (!this.mapped)
             this._missedRefresh = true;
 
-        for (const [name, box, card, refresh] of metrics) {
-            if (!this._isVisible(box, card))
+        for (const [name, visible, refresh] of metrics) {
+            if (!visible)
                 continue;
             refresh().catch(e => {
                 console.error(`System Monitor: ${name} refresh failed`, e);
@@ -2988,9 +3048,24 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         if (!this._cancellable || this._cancellable.is_cancelled())
             return;
 
-        const percent = Math.round(mem.percent);
-        this._memBox.label.text = `${percent}%`;
-        setStateClass(this._memBox.label, 'smp-label', thresholdClass(percent));
+        const mode = this._settings.get_string('memory-display');
+
+        // The warning colours follow the percentage in every mode, so a label
+        // showing only an amount still turns amber and red as memory fills.
+        this._memBox.label.text = formatMemoryLabel(mem.percent, mem.used, mode);
+        setStateClass(this._memBox.label, 'smp-label', thresholdClass(Math.round(mem.percent)));
+
+        const swapUnavailable = mem.swapTotal === 0;
+        if (swapUnavailable !== this._swapUnavailable) {
+            this._swapUnavailable = swapUnavailable;
+            this._swapBox.container.visible =
+                this._settings.get_boolean('show-swap') && !swapUnavailable;
+        }
+        if (!swapUnavailable) {
+            this._swapBox.label.text = formatMemoryLabel(mem.swapPercent, mem.swapUsed, mode);
+            setStateClass(this._swapBox.label, 'smp-label',
+                thresholdClass(Math.round(mem.swapPercent)));
+        }
 
         if (this._shouldUpdateCard(this._memCard))
             this._memCard.update(mem);

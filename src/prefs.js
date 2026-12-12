@@ -109,6 +109,31 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
         netUnitRow.set_activatable_widget(netUnitDropdown);
         generalGroup.add(netUnitRow);
 
+        // Order matches the dropdown's labels below.
+        const MEMORY_DISPLAY_VALUES = ['percent', 'used', 'both'];
+
+        const memDisplayRow = new Adw.ActionRow({
+            title: 'Memory & Swap Display',
+            subtitle: 'What the memory and swap panel labels show',
+        });
+
+        const memDisplayDropdown = new Gtk.DropDown({
+            model: Gtk.StringList.new(['Percentage (42%)', 'Used Amount (6.7G)', 'Both (42% 6.7G)']),
+            valign: Gtk.Align.CENTER,
+        });
+
+        // Fall back to the percentage for an unknown string, as the panel does.
+        const currentMemDisplay = MEMORY_DISPLAY_VALUES.indexOf(settings.get_string('memory-display'));
+        memDisplayDropdown.set_selected(Math.max(0, currentMemDisplay));
+
+        memDisplayDropdown.connect('notify::selected', (dropdown) => {
+            settings.set_string('memory-display', MEMORY_DISPLAY_VALUES[dropdown.get_selected()]);
+        });
+
+        memDisplayRow.add_suffix(memDisplayDropdown);
+        memDisplayRow.set_activatable_widget(memDisplayDropdown);
+        generalGroup.add(memDisplayRow);
+
         // ── Top Panel Visibility Group ──
         const visGroup = new Adw.PreferencesGroup({
             title: 'Top Panel',
@@ -169,7 +194,7 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
 
         const memRow = new Adw.SwitchRow({
             title: 'Show Memory Usage',
-            subtitle: 'Display memory usage percentage in the panel',
+            subtitle: 'Display memory usage in the panel',
         });
         settings.bind(
             'show-memory',
@@ -178,6 +203,18 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
             Gio.SettingsBindFlags.DEFAULT
         );
         visGroup.add(memRow);
+
+        const swapRow = new Adw.SwitchRow({
+            title: 'Show Swap Usage',
+            subtitle: 'Display swap usage in the panel (hidden when no swap is configured)',
+        });
+        settings.bind(
+            'show-swap',
+            swapRow,
+            'active',
+            Gio.SettingsBindFlags.DEFAULT
+        );
+        visGroup.add(swapRow);
 
         const diskRow = new Adw.SwitchRow({
             title: 'Show Disk Usage',
@@ -221,6 +258,7 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
             ['cpu', cpuRow],
             ['gpu', gpuRow],
             ['memory', memRow],
+            ['swap', swapRow],
             ['disk', diskRow],
             ['temperature', tempRow],
             ['network', netRow],

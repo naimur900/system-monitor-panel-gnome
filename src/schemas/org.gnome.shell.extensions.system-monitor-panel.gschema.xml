@@ -22,14 +22,23 @@
       <description>Display network speed in "bytes" (KB/s, MB/s) or "bits" (kbps, Mbps).</description>
     </key>
 
+    <key name="memory-display" type="s">
+      <default>'percent'</default>
+      <summary>Memory and swap panel display</summary>
+      <description>
+        What the memory and swap panel labels show: "percent" (42%), "used"
+        (the amount in use, such as 6.7G) or "both" (42% 6.7G).
+      </description>
+    </key>
+
     <key name="panel-order" type="as">
-      <default>['cpu','gpu','memory','disk','temperature','network']</default>
+      <default>['cpu','gpu','memory','swap','disk','temperature','network']</default>
       <summary>Panel metric order</summary>
       <description>
         Left-to-right order of the metrics inside the indicator. Valid ids are
-        "cpu", "gpu", "memory", "disk", "temperature" and "network"; unknown
-        ids are ignored and any that are missing are appended in their default
-        order. Hidden metrics keep their place but are not drawn.
+        "cpu", "gpu", "memory", "swap", "disk", "temperature" and "network";
+        unknown ids are ignored and any that are missing are appended in their
+        default order. Hidden metrics keep their place but are not drawn.
       </description>
     </key>
 
@@ -61,7 +70,16 @@
     <key name="show-memory" type="b">
       <default>true</default>
       <summary>Show memory usage</summary>
-      <description>Whether to show memory usage percentage in the panel.</description>
+      <description>Whether to show memory usage in the panel.</description>
+    </key>
+
+    <key name="show-swap" type="b">
+      <default>false</default>
+      <summary>Show swap usage</summary>
+      <description>
+        Whether to show swap usage in the panel. The entry hides itself on
+        machines with no swap configured.
+      </description>
     </key>
 
     <key name="show-disk" type="b">
