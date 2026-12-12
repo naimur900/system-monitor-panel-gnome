@@ -110,7 +110,7 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
         generalGroup.add(netUnitRow);
 
         const memDisplayRow = new Adw.ActionRow({
-            title: 'Memory & Swap Display',
+            title: 'Memory &amp; Swap Display',
             subtitle: 'What the memory and swap panel labels show',
         });
 
