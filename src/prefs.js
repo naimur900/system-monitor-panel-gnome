@@ -13,7 +13,7 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { PANEL_METRICS, sanitizePanelOrder } from './panelMetrics.js';
+import { MEMORY_DISPLAY_MODES, PANEL_METRICS, memoryDisplayMode, sanitizePanelOrder } from './panelMetrics.js';
 
 
 export default class SystemMonitorPreferences extends ExtensionPreferences {
@@ -109,25 +109,21 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
         netUnitRow.set_activatable_widget(netUnitDropdown);
         generalGroup.add(netUnitRow);
 
-        // Order matches the dropdown's labels below.
-        const MEMORY_DISPLAY_VALUES = ['percent', 'used', 'both'];
-
         const memDisplayRow = new Adw.ActionRow({
             title: 'Memory & Swap Display',
             subtitle: 'What the memory and swap panel labels show',
         });
 
         const memDisplayDropdown = new Gtk.DropDown({
-            model: Gtk.StringList.new(['Percentage (42%)', 'Used Amount (6.7G)', 'Both (42% 6.7G)']),
+            model: Gtk.StringList.new(MEMORY_DISPLAY_MODES.map(m => m.title)),
             valign: Gtk.Align.CENTER,
         });
 
-        // Fall back to the percentage for an unknown string, as the panel does.
-        const currentMemDisplay = MEMORY_DISPLAY_VALUES.indexOf(settings.get_string('memory-display'));
-        memDisplayDropdown.set_selected(Math.max(0, currentMemDisplay));
+        memDisplayDropdown.set_selected(MEMORY_DISPLAY_MODES.indexOf(
+            memoryDisplayMode(settings.get_string('memory-display'))));
 
         memDisplayDropdown.connect('notify::selected', (dropdown) => {
-            settings.set_string('memory-display', MEMORY_DISPLAY_VALUES[dropdown.get_selected()]);
+            settings.set_string('memory-display', MEMORY_DISPLAY_MODES[dropdown.get_selected()].id);
         });
 
         memDisplayRow.add_suffix(memDisplayDropdown);

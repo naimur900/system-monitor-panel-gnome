@@ -115,21 +115,21 @@ assigns version numbers itself.
 
 ## Settings
 
-| Setting                                                        | Default                                                  | Description                                               |
-| -------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| `refresh-interval`                                             | `30`                                                     | Seconds between updates (2–300)                           |
-| `temperature-unit`                                             | `celsius`                                                | `celsius` or `fahrenheit`                                 |
-| `network-unit`                                                 | `bytes`                                                  | `bytes` (MB/s) or `bits` (Mbps)                           |
-| `memory-display`                                               | `percent`                                                | Memory and swap indicators: `percent`, `used`, or `both`  |
-| `panel-position`                                               | `right`                                                  | `far-left`, `left`, `right`, or `far-right`               |
-| `panel-order`                                                  | `cpu`, `gpu`, `memory`, `swap`, `disk`, `temperature`, `network` | Left-to-right order of the panel indicators       |
-| `show-cpu` / `-memory` / `-disk` / `-temperature` / `-network` | on                                                       | Panel indicator for each metric                           |
-| `show-gpu` / `show-gpu-card`                                   | off                                                      | GPU indicator and card (hidden when no GPU reports usage) |
-| `show-swap`                                                    | off                                                      | Swap indicator (hidden when no swap is configured)        |
-| `show-*-card`                                                  | on                                                       | Dropdown card for each metric                             |
-| `show-external-disks`                                          | off                                                      | Include removable/USB drives in the disk card             |
-| `show-icons`                                                   | on                                                       | Icons in the panel                                        |
-| `system-monitor-app`                                           | empty                                                    | Desktop ID or command for the System Monitor button; empty picks the first installed of GNOME System Monitor, Resources, Mission Center |
+| Setting                                                        | Default                                                          | Description                                                |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `refresh-interval`                                             | `30`                                                             | Seconds between updates (2–300)                            |
+| `temperature-unit`                                             | `celsius`                                                        | `celsius` or `fahrenheit`                                  |
+| `network-unit`                                                 | `bytes`                                                          | `bytes` (MB/s) or `bits` (Mbps)                            |
+| `memory-display`                                               | `percent`                                                        | Memory and swap indicators: `percent`, `used`, or `both`   |
+| `panel-position`                                               | `right`                                                          | `far-left`, `left`, `right`, or `far-right`                |
+| `panel-order`                                                  | `cpu`, `gpu`, `memory`, `swap`, `disk`, `temperature`, `network` | Left-to-right order of the panel indicators                |
+| `show-cpu` / `-memory` / `-disk` / `-temperature` / `-network` | on                                                               | Panel indicator for each metric                            |
+| `show-gpu` / `show-gpu-card`                                   | off                                                              | GPU indicator and card (hidden when no GPU reports usage)  |
+| `show-swap`                                                    | off                                                              | Swap indicator (hidden when no swap is configured)         |
+| `show-*-card`                                                  | on                                                               | Dropdown card for each metric (swap is in the memory card) |
+| `show-external-disks`                                          | off                                                              | Include removable/USB drives in the disk card              |
+| `show-icons`                                                   | on                                                               | Icons in the panel                                         |
+| `system-monitor-app`                                           | empty                                                            | Desktop ID or command for the System Monitor button; empty picks the first installed of GNOME System Monitor, Resources, Mission Center |
 
 Settings apply immediately; no reload is needed.
 

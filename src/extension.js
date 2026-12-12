@@ -20,7 +20,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import { PANEL_METRICS, sanitizePanelOrder } from './panelMetrics.js';
+import { PANEL_METRICS, memoryDisplayMode, sanitizePanelOrder } from './panelMetrics.js';
 import { UpdateNotice } from './updateNotice.js';
 
 
@@ -178,33 +178,25 @@ function formatBytes(kB) {
  *
  * Binary units like formatBytes, so the panel agrees with the memory card, but
  * with a bare unit letter and no space to keep the slot narrow. The cut-overs
- * are taken on the rounded value, so nothing renders as `100.0G` or `1024M`.
+ * are taken on the rounded value, so nothing renders as `100.0G`. Four-digit
+ * megabytes switch to `1.0G` early: `1000M` would be wider than the `99.9G`
+ * the panel reserves.
  */
 function formatPanelAmount(kB) {
     const gib = kB / 1048576;
     if (gib >= 99.95)
         return `${Math.round(gib)}G`;
-    if (kB / 1024 >= 1023.5)
+    if (kB / 1024 >= 999.5)
         return `${gib.toFixed(1)}G`;
     return `${Math.round(kB / 1024)}M`;
 }
 
-/** The memory-display modes, and the widest label each normally shows. */
-const MEMORY_DISPLAY_TEMPLATES = {
-    percent: '100%',
-    used: '99.9G',
-    both: '100% 99.9G',
-};
-
-/**
- * The panel label for a memory or swap reading under a memory-display mode.
- * An unknown mode falls back to the percentage, the setting's default.
- */
-function formatMemoryLabel(percent, usedKB, mode) {
+/** The panel label for a memory or swap reading under a memory-display mode id. */
+function formatMemoryLabel(percent, usedKB, modeId) {
     const pct = `${Math.round(percent)}%`;
-    if (mode === 'used')
+    if (modeId === 'used')
         return formatPanelAmount(usedKB);
-    if (mode === 'both')
+    if (modeId === 'both')
         return `${pct} ${formatPanelAmount(usedKB)}`;
     return pct;
 }
@@ -2612,8 +2604,8 @@ class FooterItem extends PopupMenu.PopupBaseMenuItem {
 const PANEL_WIDTH_TEMPLATES = {
     cpu: '100%',
     gpu: '100%',
-    memory: MEMORY_DISPLAY_TEMPLATES.percent,
-    swap: MEMORY_DISPLAY_TEMPLATES.percent,
+    memory: memoryDisplayMode().template,
+    swap: memoryDisplayMode().template,
     disk: '100%',
     temperature: '100°C',
     network: '↓999K ↑999K',
@@ -2844,7 +2836,7 @@ class SystemMonitorIndicator extends PanelMenu.Button {
         this._cpuBox.container.visible = showCpu;
         this._gpuBox.container.visible = showGpu && !this._gpuUnavailable;
         this._memBox.container.visible = showMem;
-        this._swapBox.container.visible = showSwap && !this._swapUnavailable;
+        this._syncSwapVisibility();
         this._diskBox.container.visible = showDisk;
         this._tempBox.container.visible = showTemp;
         this._netBox.container.visible = showNet;
@@ -2854,10 +2846,9 @@ class SystemMonitorIndicator extends PanelMenu.Button {
 
         // "Both" is roughly twice as wide as a bare percentage, so reserve
         // the room for whichever mode is actually shown.
-        const memTemplate = MEMORY_DISPLAY_TEMPLATES[this._settings.get_string('memory-display')] ??
-            MEMORY_DISPLAY_TEMPLATES.percent;
-        this._memBox.sizer.text = memTemplate;
-        this._swapBox.sizer.text = memTemplate;
+        const {template} = memoryDisplayMode(this._settings.get_string('memory-display'));
+        this._memBox.sizer.text = template;
+        this._swapBox.sizer.text = template;
 
         // Fahrenheit readings run into three digits all the time, so reserve
         // the room in whichever unit is actually shown.
@@ -3043,29 +3034,43 @@ class SystemMonitorIndicator extends PanelMenu.Button {
             this._gpuCard.update(gpus, primary, isFahrenheit);
     }
 
+    /**
+     * Write a memory or swap reading into its panel slot. The warning colours
+     * follow the percentage in every mode, so a label showing only an amount
+     * still turns amber and red as it fills.
+     */
+    _setMemoryLabel(box, percent, usedKB, mode) {
+        box.label.text = formatMemoryLabel(percent, usedKB, mode);
+        setStateClass(box.label, 'smp-label', thresholdClass(Math.round(percent)));
+    }
+
+    /** Draw the swap slot only while it is switched on and there is swap to show. */
+    _syncSwapVisibility() {
+        this._swapBox.container.visible =
+            this._settings.get_boolean('show-swap') && !this._swapUnavailable;
+    }
+
     async _refreshMemory() {
         const mem = await this._metrics.getMemoryUsage();
         if (!this._cancellable || this._cancellable.is_cancelled())
             return;
 
-        const mode = this._settings.get_string('memory-display');
+        // A failed read comes back all zeros, and MemTotal is never 0 on a
+        // running system. Keep the last reading rather than show a fake 0M or
+        // hide the swap slot over a single missed read.
+        if (mem.total === 0)
+            return;
 
-        // The warning colours follow the percentage in every mode, so a label
-        // showing only an amount still turns amber and red as memory fills.
-        this._memBox.label.text = formatMemoryLabel(mem.percent, mem.used, mode);
-        setStateClass(this._memBox.label, 'smp-label', thresholdClass(Math.round(mem.percent)));
+        const {id: mode} = memoryDisplayMode(this._settings.get_string('memory-display'));
+        this._setMemoryLabel(this._memBox, mem.percent, mem.used, mode);
 
         const swapUnavailable = mem.swapTotal === 0;
         if (swapUnavailable !== this._swapUnavailable) {
             this._swapUnavailable = swapUnavailable;
-            this._swapBox.container.visible =
-                this._settings.get_boolean('show-swap') && !swapUnavailable;
+            this._syncSwapVisibility();
         }
-        if (!swapUnavailable) {
-            this._swapBox.label.text = formatMemoryLabel(mem.swapPercent, mem.swapUsed, mode);
-            setStateClass(this._swapBox.label, 'smp-label',
-                thresholdClass(Math.round(mem.swapPercent)));
-        }
+        if (!swapUnavailable)
+            this._setMemoryLabel(this._swapBox, mem.swapPercent, mem.swapUsed, mode);
 
         if (this._shouldUpdateCard(this._memCard))
             this._memCard.update(mem);
