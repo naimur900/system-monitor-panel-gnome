@@ -22,6 +22,7 @@ export const PANEL_METRICS = [
     {id: 'cpu', title: 'CPU Usage', visibilityKey: 'show-cpu'},
     {id: 'gpu', title: 'GPU Usage', visibilityKey: 'show-gpu'},
     {id: 'memory', title: 'Memory Usage', visibilityKey: 'show-memory'},
+    {id: 'swap', title: 'Swap Usage', visibilityKey: 'show-swap'},
     {id: 'disk', title: 'Disk Usage', visibilityKey: 'show-disk'},
     {id: 'temperature', title: 'Temperature', visibilityKey: 'show-temperature'},
     {id: 'network', title: 'Network Speed', visibilityKey: 'show-network'},
@@ -49,4 +50,26 @@ export function sanitizePanelOrder(stored) {
     }
 
     return order;
+}
+
+/**
+ * The `memory-display` modes for the memory and swap panel labels, in the
+ * order the prefs dropdown lists them. The first is the setting's default.
+ *
+ * `template` is the widest label the mode normally shows, which the panel
+ * reserves so the slot holds its width; `title` is the prefs dropdown entry.
+ */
+export const MEMORY_DISPLAY_MODES = [
+    {id: 'percent', title: 'Percentage (42%)', template: '100%'},
+    {id: 'used', title: 'Used Amount (6.7G)', template: '99.9G'},
+    {id: 'both', title: 'Both (42% 6.7G)', template: '100% 99.9G'},
+];
+
+/**
+ * The display mode a stored `memory-display` string names. Like the panel
+ * order, the setting is user data, so anything unknown falls back to the
+ * default rather than leaving the label or the dropdown without a mode.
+ */
+export function memoryDisplayMode(stored) {
+    return MEMORY_DISPLAY_MODES.find(m => m.id === stored) ?? MEMORY_DISPLAY_MODES[0];
 }

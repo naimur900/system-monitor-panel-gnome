@@ -13,7 +13,7 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { PANEL_METRICS, sanitizePanelOrder } from './panelMetrics.js';
+import { MEMORY_DISPLAY_MODES, PANEL_METRICS, memoryDisplayMode, sanitizePanelOrder } from './panelMetrics.js';
 
 
 export default class SystemMonitorPreferences extends ExtensionPreferences {
@@ -109,6 +109,27 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
         netUnitRow.set_activatable_widget(netUnitDropdown);
         generalGroup.add(netUnitRow);
 
+        const memDisplayRow = new Adw.ActionRow({
+            title: 'Memory &amp; Swap Display',
+            subtitle: 'What the memory and swap panel labels show',
+        });
+
+        const memDisplayDropdown = new Gtk.DropDown({
+            model: Gtk.StringList.new(MEMORY_DISPLAY_MODES.map(m => m.title)),
+            valign: Gtk.Align.CENTER,
+        });
+
+        memDisplayDropdown.set_selected(MEMORY_DISPLAY_MODES.indexOf(
+            memoryDisplayMode(settings.get_string('memory-display'))));
+
+        memDisplayDropdown.connect('notify::selected', (dropdown) => {
+            settings.set_string('memory-display', MEMORY_DISPLAY_MODES[dropdown.get_selected()].id);
+        });
+
+        memDisplayRow.add_suffix(memDisplayDropdown);
+        memDisplayRow.set_activatable_widget(memDisplayDropdown);
+        generalGroup.add(memDisplayRow);
+
         // ── Top Panel Visibility Group ──
         const visGroup = new Adw.PreferencesGroup({
             title: 'Top Panel',
@@ -169,7 +190,7 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
 
         const memRow = new Adw.SwitchRow({
             title: 'Show Memory Usage',
-            subtitle: 'Display memory usage percentage in the panel',
+            subtitle: 'Display memory usage in the panel',
         });
         settings.bind(
             'show-memory',
@@ -178,6 +199,18 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
             Gio.SettingsBindFlags.DEFAULT
         );
         visGroup.add(memRow);
+
+        const swapRow = new Adw.SwitchRow({
+            title: 'Show Swap Usage',
+            subtitle: 'Display swap usage in the panel (hidden when no swap is configured)',
+        });
+        settings.bind(
+            'show-swap',
+            swapRow,
+            'active',
+            Gio.SettingsBindFlags.DEFAULT
+        );
+        visGroup.add(swapRow);
 
         const diskRow = new Adw.SwitchRow({
             title: 'Show Disk Usage',
@@ -221,6 +254,7 @@ export default class SystemMonitorPreferences extends ExtensionPreferences {
             ['cpu', cpuRow],
             ['gpu', gpuRow],
             ['memory', memRow],
+            ['swap', swapRow],
             ['disk', diskRow],
             ['temperature', tempRow],
             ['network', netRow],

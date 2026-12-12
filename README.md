@@ -37,7 +37,7 @@ A GNOME Shell extension that shows **CPU usage, memory usage, disk usage, networ
 
 ## Features
 
-- **At-a-glance panel indicators** for CPU, GPU, memory, disk, network, and temperature, with color-coded values (normal / warning / critical), in whatever left-to-right order you arrange them. Each holds a steady width, so the panel does not shift as values change.
+- **At-a-glance panel indicators** for CPU, GPU, memory, swap, disk, network, and temperature, with color-coded values (normal / warning / critical), in whatever left-to-right order you arrange them. Each holds a steady width, so the panel does not shift as values change.
 - **Matches GNOME Shell** — the dropdown uses the shell's own popup, card and button colors, and follows its light and dark styles.
 - **Detailed dropdown dashboard** with cards for each metric:
   - **CPU** — overall usage plus a per-core usage grid.
@@ -50,6 +50,7 @@ A GNOME Shell extension that shows **CPU usage, memory usage, disk usage, networ
 - **Reorderable panel items** — arrange the metrics left to right however you like.
 - **Celsius or Fahrenheit** temperature display.
 - **Bytes or bits** network speed display (MB/s or Mbps).
+- **Percentage, amount used, or both** for the memory and swap indicators (`42%`, `6.7G`, or `42% 6.7G`).
 - **Configurable panel position** — either end of the left or right panel box.
 - **Toggle any metric** on or off, both in the panel and in the dropdown, plus an option to hide icons.
 - **Manual refresh** button in the dropdown footer.
@@ -114,19 +115,21 @@ assigns version numbers itself.
 
 ## Settings
 
-| Setting                                                        | Default                                                  | Description                                               |
-| -------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| `refresh-interval`                                             | `30`                                                     | Seconds between updates (2–300)                           |
-| `temperature-unit`                                             | `celsius`                                                | `celsius` or `fahrenheit`                                 |
-| `network-unit`                                                 | `bytes`                                                  | `bytes` (MB/s) or `bits` (Mbps)                           |
-| `panel-position`                                               | `right`                                                  | `far-left`, `left`, `right`, or `far-right`               |
-| `panel-order`                                                  | `cpu`, `gpu`, `memory`, `disk`, `temperature`, `network` | Left-to-right order of the panel indicators               |
-| `show-cpu` / `-memory` / `-disk` / `-temperature` / `-network` | on                                                       | Panel indicator for each metric                           |
-| `show-gpu` / `show-gpu-card`                                   | off                                                      | GPU indicator and card (hidden when no GPU reports usage) |
-| `show-*-card`                                                  | on                                                       | Dropdown card for each metric                             |
-| `show-external-disks`                                          | off                                                      | Include removable/USB drives in the disk card             |
-| `show-icons`                                                   | on                                                       | Icons in the panel                                        |
-| `system-monitor-app`                                           | empty                                                    | Desktop ID or command for the System Monitor button; empty picks the first installed of GNOME System Monitor, Resources, Mission Center |
+| Setting                                                        | Default                                                          | Description                                                |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `refresh-interval`                                             | `30`                                                             | Seconds between updates (2–300)                            |
+| `temperature-unit`                                             | `celsius`                                                        | `celsius` or `fahrenheit`                                  |
+| `network-unit`                                                 | `bytes`                                                          | `bytes` (MB/s) or `bits` (Mbps)                            |
+| `memory-display`                                               | `percent`                                                        | Memory and swap indicators: `percent`, `used`, or `both`   |
+| `panel-position`                                               | `right`                                                          | `far-left`, `left`, `right`, or `far-right`                |
+| `panel-order`                                                  | `cpu`, `gpu`, `memory`, `swap`, `disk`, `temperature`, `network` | Left-to-right order of the panel indicators                |
+| `show-cpu` / `-memory` / `-disk` / `-temperature` / `-network` | on                                                               | Panel indicator for each metric                            |
+| `show-gpu` / `show-gpu-card`                                   | off                                                              | GPU indicator and card (hidden when no GPU reports usage)  |
+| `show-swap`                                                    | off                                                              | Swap indicator (hidden when no swap is configured)         |
+| `show-*-card`                                                  | on                                                               | Dropdown card for each metric (swap is in the memory card) |
+| `show-external-disks`                                          | off                                                              | Include removable/USB drives in the disk card              |
+| `show-icons`                                                   | on                                                               | Icons in the panel                                         |
+| `system-monitor-app`                                           | empty                                                            | Desktop ID or command for the System Monitor button; empty picks the first installed of GNOME System Monitor, Resources, Mission Center |
 
 Settings apply immediately; no reload is needed.
 
